@@ -1,0 +1,14 @@
+# .gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.vscode/
+.idea/
+*.log
+*.sql
+!src/database/schema.sql 
+# (Dòng trên nghĩa là bỏ qua file .sql rác, nhưng giữ lại file schema thiết kế)

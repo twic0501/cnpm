@@ -11,4 +11,5 @@ venv/
 *.log
 *.sql
 !src/database/schema.sql 
+!index.html
 # (Dòng trên nghĩa là bỏ qua file .sql rác, nhưng giữ lại file schema thiết kế)

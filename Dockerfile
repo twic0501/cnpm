@@ -1,22 +1,22 @@
-# 1. Dùng Python 3.9 bản nhẹ
+# Dockerfile
 FROM python:3.9-slim
 
-# 2. Thiết lập thư mục làm việc trong container
-WORKDIR /app
-
-# 3. Cài đặt các thư viện hệ thống cần thiết (để cài mysql-connector)
+# Cài đặt thư viện hệ thống cho Tkinter và MySQL
 RUN apt-get update && apt-get install -y \
-    pkg-config \
-    default-libmysqlclient-dev \
+    python3-tk \
+    tk-dev \
+    libmysqlclient-dev \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# 4. Copy file thư viện và cài đặt
+WORKDIR /app
+
+# Copy và cài đặt thư viện Python
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 5. Copy toàn bộ code vào container
+# Copy toàn bộ code
 COPY . .
 
-# 6. Lệnh chạy mặc định (Chạy file console)
-CMD ["python", "run_console.py"]
+# Lệnh chạy mặc định
+CMD ["python", "run_gui.py"]

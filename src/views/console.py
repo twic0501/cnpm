@@ -1,7 +1,7 @@
 # src/views/console_ui.py
-from src.controllers.auth import AuthController
-from src.controllers.booking import BookingController
-from src.controllers.admin import AdminController
+from controllers.auth_controller import AuthController
+from controllers.booking_controller import BookingController
+from controllers.admin_controller import AdminController
 import sys
 import time
 import random

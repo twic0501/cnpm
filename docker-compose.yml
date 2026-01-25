@@ -8,8 +8,8 @@ services:
     container_name: noizee_db
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: "123"
-      MYSQL_DATABASE: "NoizeeHotelDB"
+      MYSQL_ROOT_PASSWORD: "2549"
+      MYSQL_DATABASE: "hotel"
     ports:
       - "3307:3306" # Map ra port 3307 để tránh đụng port 3306 máy thật
     volumes:

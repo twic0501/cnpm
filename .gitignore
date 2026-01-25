@@ -9,7 +9,7 @@ venv/
 .vscode/
 .idea/
 *.log
-*.sql
+
 
 
 # (Dòng trên nghĩa là bỏ qua file .sql rác, nhưng giữ lại file schema thiết kế)

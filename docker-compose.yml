@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  # 1. Service Database
+  db:
+    image: mysql:8.0
+    container_name: noizee_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "123"  # Mật khẩu root (Sửa cho khớp config.py)
+      MYSQL_DATABASE: "NoizeeHotelDB"
+    ports:
+      - "3307:3306" # Map port 3307 máy ngoài -> 3306 máy ảo (để tránh đụng port 3306 nếu máy bạn đang cài MySQL)
+    volumes:
+      - db_data:/var/lib/mysql
+      # Tự động chạy script tạo bảng khi khởi tạo lần đầu
+      - ./sql_script:/docker-entrypoint-initdb.d
+
+  # 2. Service Python App
+  app:
+    build: .
+    container_name: noizee_app
+    depends_on:
+      - db
+    environment:
+      # Quan trọng: Khi chạy trong Docker, host không phải là 'localhost' mà là tên service 'db'
+      DB_HOST: db 
+    stdin_open: true # Giữ terminal mở để nhập liệu (quan trọng cho Console App)
+    tty: true
+
+volumes:
+  db_data:

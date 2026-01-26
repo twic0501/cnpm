@@ -1,15 +1,7 @@
-# .gitignore
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
-.Python
-env/
-venv/
-.vscode/
+.env
+.DS_Store
 .idea/
-*.log
-
-
-
-# (Dòng trên nghĩa là bỏ qua file .sql rác, nhưng giữ lại file schema thiết kế)
+.vscode/
+venv/

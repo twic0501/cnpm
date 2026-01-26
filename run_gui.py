@@ -1,6 +1,6 @@
 # run_gui.py
-from src.views.gui_app import HotelGui
+from src.views.gui_app import NoizeeGui
 
 if __name__ == "__main__":
-    app = HotelGui()
+    app = NoizeeGui()
     app.mainloop()

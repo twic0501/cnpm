@@ -1,34 +1,19 @@
-# docker-compose.yml
 version: '3.8'
 
 services:
-  # Database MySQL
   db:
     image: mysql:8.0
-    container_name: noizee_db
+    container_name: noizee_db_final
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: "2549"
-      MYSQL_DATABASE: "hotel"
+      MYSQL_DATABASE: "DA"
     ports:
-      - "3307:3306" # Map ra port 3307 để tránh đụng port 3306 máy thật
+      - "3307:3306"  # Map ra cổng 3307 để tránh đụng MySQL có sẵn
     volumes:
       - db_data:/var/lib/mysql
-      # Tự động chạy script SQL khi khởi tạo lần đầu
+      # Dòng dưới này sẽ tự động chạy file .sql khi DB khởi tạo lần đầu
       - ./sql_script:/docker-entrypoint-initdb.d
-
-  # App Python (GUI)
-  # Lưu ý: Chạy GUI qua Docker cần cấu hình hiển thị (Display) phức tạp.
-  # Với đồ án này, Docker chủ yếu để show kỹ năng Backend/DB.
-  app:
-    build: .
-    container_name: noizee_app
-    depends_on:
-      - db
-    environment:
-      DB_HOST: db
-    volumes:
-      - .:/app
 
 volumes:
   db_data:

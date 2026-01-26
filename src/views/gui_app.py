@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from tkinter import messagebox, simpledialog
+from tkinter import messagebox
 from tkcalendar import DateEntry
 from src.controllers.auth_controller import AuthController
 from src.controllers.booking_controller import BookingController
@@ -7,7 +7,7 @@ from src.controllers.admin_controller import AdminController
 from src.views.styles import *
 from src.utils.image_loader import load_local_image
 import datetime
-import random 
+import random
 
 ctk.set_appearance_mode("Light")
 ctk.set_default_color_theme("blue")
@@ -44,7 +44,7 @@ class NoizeeGui(ctk.CTk):
         return cal
 
     # ========================================================
-    # 1. LOGIN
+    # 1. LOGIN SCREEN
     # ========================================================
     def show_login_screen(self):
         self.clear_screen()
@@ -191,33 +191,26 @@ class NoizeeGui(ctk.CTk):
             ctk.CTkButton(box, text="Login to Book", fg_color=COLOR_SECONDARY, command=self.show_login_screen).pack(pady=10)
 
     # ========================================================
-    # 4. PAYMENT (CỌC 20%)
+    # 4. PAYMENT (20% DEPOSIT)
     # ========================================================
     def show_confirm_payment(self, room, din, dout):
         self.clear_screen()
         user = self.auth_ctrl.current_user
-        
-        delta = (dout - din).days
-        total_price = float(room['Overnight_price']) * delta
-        deposit = total_price * 0.2  # [UPDATE] 20% Deposit
+        delta = (dout - din).days; total_price = float(room['Overnight_price']) * delta; deposit = total_price * 0.2
         
         card = ctk.CTkFrame(self.main_container, fg_color="white", width=700, corner_radius=20); card.place(relx=0.5, rely=0.5, anchor="center")
         ctk.CTkLabel(card, text="SECURE PAYMENT", font=("Arial", 26, "bold"), text_color=COLOR_PRIMARY).pack(pady=20)
-        
         sm = ctk.CTkFrame(card, fg_color="#eff6ff", corner_radius=15); sm.pack(fill="x", padx=50, pady=10)
         txt = f"Room: {room['Room_Num']} | {din} to {dout} ({delta} nights)\nTotal: {int(total_price):,} VND"
         ctk.CTkLabel(sm, text=txt, font=FONT_BODY, text_color=COLOR_TEXT).pack(padx=20, pady=10)
         ctk.CTkLabel(card, text=f"DEPOSIT (20%): {int(deposit):,} VND", font=("Arial", 18, "bold"), text_color="red").pack(pady=5)
 
         form = ctk.CTkFrame(card, fg_color="transparent"); form.pack(fill="x", padx=50)
-        ctk.CTkLabel(form, text="Guest Name", text_color="gray").pack(anchor="w")
-        e_name = ctk.CTkEntry(form, width=600); e_name.pack(pady=5); e_name.insert(0, user.full_name)
-        ctk.CTkLabel(form, text="Phone", text_color="gray").pack(anchor="w")
-        e_phone = ctk.CTkEntry(form, width=600); e_phone.pack(pady=5); e_phone.insert(0, user.phone or "")
+        ctk.CTkLabel(form, text="Guest Name", text_color="gray").pack(anchor="w"); e_name = ctk.CTkEntry(form, width=600); e_name.pack(pady=5); e_name.insert(0, user.full_name)
+        ctk.CTkLabel(form, text="Phone", text_color="gray").pack(anchor="w"); e_phone = ctk.CTkEntry(form, width=600); e_phone.pack(pady=5); e_phone.insert(0, user.phone or "")
 
         btns = ctk.CTkFrame(card, fg_color="transparent"); btns.pack(pady=30)
         ctk.CTkButton(btns, text="Back", fg_color="gray", width=120, command=lambda: self.show_room_detail(room['Room_Num'])).pack(side="left", padx=10)
-        
         def pay():
             if not e_name.get() or not e_phone.get(): messagebox.showerror("Error", "Missing Info"); return
             ok, msg = self.book_ctrl.create_booking(user.user_id, room['Room_Num'], din, dout, total_price)
@@ -226,18 +219,25 @@ class NoizeeGui(ctk.CTk):
         ctk.CTkButton(btns, text="Confirm & Pay", fg_color=COLOR_PRIMARY, width=200, command=pay).pack(side="left", padx=10)
 
     # ========================================================
-    # 5. STAFF DASHBOARD
+    # 5. STAFF DASHBOARD (Giao diện dùng chung)
     # ========================================================
     def show_staff_dashboard(self):
         self.clear_screen()
+        # Header Staff
         header = ctk.CTkFrame(self.main_container, height=60, fg_color="white", corner_radius=0); header.pack(fill="x")
         ctk.CTkLabel(header, text="RECEPTION DESK", font=("Arial", 20, "bold"), text_color=COLOR_PRIMARY).pack(side="left", padx=30)
-        ctk.CTkButton(header, text="Logout", fg_color="red", width=80, command=self.logout_action).pack(side="right", padx=20)
+        ctk.CTkButton(header, text="Logout", fg_color="#fee2e2", text_color="red", width=80, command=self.logout_action).pack(side="right", padx=20)
 
+        # Body Staff
         body = ctk.CTkFrame(self.main_container, fg_color="transparent"); body.pack(fill="both", expand=True, padx=20, pady=20)
-        body.grid_columnconfigure(0, weight=4); body.grid_columnconfigure(1, weight=6); body.grid_rowconfigure(0, weight=1)
+        self.draw_shared_staff_ui(body) # <-- GỌI HÀM DÙNG CHUNG
 
-        left = ctk.CTkFrame(body, fg_color="white", corner_radius=15); left.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+    # [HÀM DÙNG CHUNG] Vẽ giao diện Staff vào bất kỳ Frame nào
+    def draw_shared_staff_ui(self, parent_frame):
+        parent_frame.grid_columnconfigure(0, weight=4); parent_frame.grid_columnconfigure(1, weight=6); parent_frame.grid_rowconfigure(0, weight=1)
+
+        # Cột Trái: Booking List
+        left = ctk.CTkFrame(parent_frame, fg_color="white", corner_radius=15); left.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
         ctk.CTkLabel(left, text="Operations", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
         sb = ctk.CTkScrollableFrame(left, fg_color="transparent"); sb.pack(fill="both", expand=True, padx=10)
         
@@ -252,15 +252,18 @@ class NoizeeGui(ctk.CTk):
             elif b['Status_Book']=='Checked_in': 
                 ctk.CTkButton(bf, text="Check Out", height=25, width=80, fg_color=COLOR_PRIMARY, command=lambda x=b['Booking_ID']: self.staff_act(x,'checkout')).pack(side="right")
 
-        right = ctk.CTkFrame(body, fg_color="white", corner_radius=15); right.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
-        ctk.CTkLabel(right, text="Room Map", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
+        # Cột Phải: Map
+        right = ctk.CTkFrame(parent_frame, fg_color="white", corner_radius=15); right.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+        ctk.CTkLabel(right, text="Room Status", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
         sm = ctk.CTkScrollableFrame(right, fg_color="transparent"); sm.pack(fill="both", expand=True, padx=10)
         sm.grid_columnconfigure((0,1,2), weight=1)
         
         for i, r in enumerate(self.book_ctrl.get_room_status_map()):
             st = r['Current_Status']
             bg = "#dcfce7" if st=='Available' else ("#fee2e2" if st=='Occupied' else "#f1f5f9")
-            cd = ctk.CTkFrame(sm, fg_color=bg, corner_radius=10); cd.grid(row=i//3, column=i%3, padx=5, pady=5, sticky="nsew")
+            bd = "green" if st=='Available' else ("red" if st=='Occupied' else "gray")
+            cd = ctk.CTkFrame(sm, fg_color=bg, border_width=2, border_color=bd, corner_radius=10)
+            cd.grid(row=i//3, column=i%3, padx=5, pady=5, sticky="nsew")
             ctk.CTkLabel(cd, text=f"P.{r['Room_Num']}", font=("Arial",14,"bold")).pack(pady=5)
             ctk.CTkLabel(cd, text=st, font=("Arial",11)).pack()
             if st=='Available': ctk.CTkButton(cd, text="Walk-in", height=20, width=60, fg_color="white", text_color="green", command=lambda d=r: self.show_walkin_modal(d)).pack(pady=5)
@@ -268,13 +271,14 @@ class NoizeeGui(ctk.CTk):
     def staff_act(self, bid, act):
         if act == 'checkin': self.book_ctrl.check_in_guest(bid)
         elif act == 'checkout': self.book_ctrl.check_out_guest(bid)
+        
+        # [FIX] Reload đúng trang dựa theo role
         if self.auth_ctrl.current_user.role == 'Admin': self.render_admin("staff_view")
         else: self.show_staff_dashboard()
 
     def show_walkin_modal(self, room_data):
         win = ctk.CTkToplevel(self); win.geometry("500x600"); win.transient(self); win.grab_set()
         ctk.CTkLabel(win, text="WALK-IN", font=("Arial", 18, "bold")).pack(pady=20)
-        
         price = float(room_data['Overnight_Price'])
         fi = ctk.CTkFrame(win, fg_color="transparent"); fi.pack(fill="x", padx=40)
         ctk.CTkLabel(fi, text="Name").pack(anchor="w"); en = ctk.CTkEntry(fi, width=400); en.pack(pady=5)
@@ -293,9 +297,11 @@ class NoizeeGui(ctk.CTk):
         def conf():
             d = (co.get_date()-ci.get_date()).days; t = price * (1 if d<1 else d)
             ok, m = self.book_ctrl.process_walkin(en.get(), ep.get(), room_data['Room_Num'], ci.get_date(), co.get_date(), t)
-            if ok: messagebox.showinfo("OK", m); win.destroy(); 
-            if self.auth_ctrl.current_user.role=='Admin': self.render_admin("staff_view")
-            else: self.show_staff_dashboard()
+            if ok: 
+                messagebox.showinfo("OK", m); win.destroy()
+                if self.auth_ctrl.current_user.role=='Admin': self.render_admin("staff_view")
+                else: self.show_staff_dashboard()
+            else: messagebox.showerror("Error", m)
         ctk.CTkButton(win, text="CONFIRM", fg_color="green", command=conf).pack()
 
     # ========================================================
@@ -306,23 +312,21 @@ class NoizeeGui(ctk.CTk):
         self.grid_columnconfigure(0, weight=0); self.grid_columnconfigure(1, weight=1); self.grid_rowconfigure(0, weight=1)
         side = ctk.CTkFrame(self.main_container, width=220, corner_radius=0, fg_color="#1e293b"); side.pack(side="left", fill="y")
         ctk.CTkLabel(side, text="ADMIN", font=("Arial", 24, "bold"), text_color="white").pack(pady=40)
+        
         def b(t, c): ctk.CTkButton(side, text=t, fg_color="transparent", hover_color="#334155", anchor="w", height=45, command=c).pack(fill="x", padx=10)
         b("Overview", lambda: self.render_admin("overview")); b("Reception", lambda: self.render_admin("staff_view"))
         b("Rooms", lambda: self.render_admin("rooms")); b("Users", lambda: self.render_admin("users")); b("Bookings", lambda: self.render_admin("bookings"))
-        ctk.CTkButton(side, text="Logout", fg_color="red", command=self.logout_action).pack(side="bottom", pady=20, padx=20, fill="x")
+        ctk.CTkButton(side, text="Logout", fg_color="#ef4444", command=self.logout_action).pack(side="bottom", pady=20, padx=20, fill="x")
         self.adm_area = ctk.CTkFrame(self.main_container, fg_color="#f1f5f9", corner_radius=0); self.adm_area.pack(side="right", fill="both", expand=True)
         self.render_admin("overview")
 
     def render_admin(self, page):
         for w in self.adm_area.winfo_children(): w.destroy()
+        
         if page == "staff_view": 
-            # Reuse logic staff view nhưng trong frame admin
-            ctk.CTkLabel(self.adm_area, text="Reception Desk", font=("Arial",24,"bold")).pack(anchor="w", padx=30, pady=20)
-            # (Phần này lặp lại logic Staff Dashboard ở trên, rút gọn cho đỡ dài dòng)
-            # Trong thực tế nên tách ra hàm riêng, nhưng để copy-paste thì mình dùng trick:
-            # Gọi lại UI vẽ vào self.adm_area (bạn có thể copy phần body của show_staff_dashboard vào đây)
-            # Tạm thời hiển thị nút:
-            ctk.CTkButton(self.adm_area, text="Launch Staff View Fullscreen", command=self.show_staff_dashboard).pack(pady=50)
+            ctk.CTkLabel(self.adm_area, text="Reception Desk Operations", font=("Arial", 24, "bold"), text_color="#334155").pack(anchor="w", padx=30, pady=20)
+            body = ctk.CTkFrame(self.adm_area, fg_color="transparent"); body.pack(fill="both", expand=True, padx=20, pady=10)
+            self.draw_shared_staff_ui(body) # <-- GỌI HÀM DÙNG CHUNG Y HỆT STAFF
             return
 
         ctk.CTkLabel(self.adm_area, text=page.upper(), font=("Arial",24,"bold")).pack(anchor="w", padx=30, pady=20)
@@ -358,10 +362,15 @@ class NoizeeGui(ctk.CTk):
                 ctk.CTkLabel(row, text=u['Name_Role'], text_color="red" if u['Name_Role']=='Admin' else "green").pack(side="left", padx=10)
                 if u['Name_Role']!='Admin': ctk.CTkButton(row, text="Del", fg_color="red", width=50, command=lambda x=u['User_ID']: self.admin_ctrl.delete_user(x) and self.render_admin("users")).pack(side="right")
 
+        elif page == "bookings":
+            for b in self.admin_ctrl.get_all_bookings_admin():
+                row = ctk.CTkFrame(scroll, fg_color="white"); row.pack(fill="x", pady=2)
+                ctk.CTkLabel(row, text=f"{b['Booking_ID']} | {b['Full_Name']} | P.{b['Room_Num']} | {b['Status_Book']}").pack(side="left", padx=10)
+
     def admin_update_room(self, n, p, s):
         try:
-            val = float(p.get())
-            if val <= 0: raise ValueError # [CHECK] Price > 0
+            val = float(p.get()); 
+            if val<=0: raise ValueError
             self.admin_ctrl.update_room_price(n, val)
             self.admin_ctrl.update_room_status(n, s.get())
             messagebox.showinfo("Success", "Updated!")
@@ -381,8 +390,6 @@ class NoizeeGui(ctk.CTk):
         ctk.CTkLabel(info, text=user.full_name, font=("Arial", 20, "bold")).pack()
         ctk.CTkLabel(info, text=f"@{user.role}", text_color="gray").pack()
         ctk.CTkLabel(info, text=f"📧 {user.email}\n📞 {user.phone}", text_color="gray", justify="left").pack(pady=20)
-        
-        # [MỚI] Nút Edit Profile
         ctk.CTkButton(info, text="Edit Profile", fg_color="#3b82f6", command=self.show_edit_profile_modal).pack(pady=10)
         ctk.CTkButton(info, text="Sign Out", fg_color="#fee2e2", text_color="red", hover_color="#fecaca", command=self.logout_action).pack(side="bottom", pady=30)
 
@@ -395,117 +402,70 @@ class NoizeeGui(ctk.CTk):
         for h in hists:
             card = ctk.CTkFrame(scroll, fg_color="white", border_width=1, border_color="#e5e7eb"); card.pack(fill="x", pady=5, ipadx=10, ipady=10)
             ctk.CTkLabel(card, text=f"Room {h['Room_Num']}", font=("Arial", 14, "bold"), text_color=COLOR_PRIMARY).pack(side="left")
-            
             st_color = "green" if h['Status_Book']=='Confirmed' else ("blue" if h['Status_Book']=='Checked_in' else "gray")
             ctk.CTkLabel(card, text=h['Status_Book'], text_color=st_color, font=("Arial",11,"bold")).pack(side="right")
-            
-            # [MỚI] Nút Hủy phòng
             if h['Status_Book'] == 'Confirmed':
-                ctk.CTkButton(card, text="Cancel", fg_color="#fee2e2", text_color="red", width=60, height=25,
-                              command=lambda bid=h['Booking_ID']: self.user_cancel_booking(bid)).pack(side="right", padx=10)
-
+                ctk.CTkButton(card, text="Cancel", fg_color="#fee2e2", text_color="red", width=60, height=25, command=lambda bid=h['Booking_ID']: self.user_cancel_booking(bid)).pack(side="right", padx=10)
             ctk.CTkLabel(card, text=f"{h['Check_in']} -> {h['Check_out']}", text_color="gray").pack(side="left", padx=20)
 
-    # [MỚI] Modal sửa thông tin
     def show_edit_profile_modal(self):
-        win = ctk.CTkToplevel(self); win.geometry("400x400"); win.title("Edit Profile")
-        win.transient(self); win.grab_set()
-        
+        win = ctk.CTkToplevel(self); win.geometry("400x450"); win.title("Edit Profile"); win.transient(self); win.grab_set()
         user = self.auth_ctrl.current_user
-        ctk.CTkLabel(win, text="EDIT PROFILE", font=("Arial",18,"bold")).pack(pady=20)
-        
-        e_n = ctk.CTkEntry(win, placeholder_text="Name"); e_n.pack(pady=5); e_n.insert(0, user.full_name)
-        e_p = ctk.CTkEntry(win, placeholder_text="Phone"); e_p.pack(pady=5); e_p.insert(0, user.phone)
-        e_pw = ctk.CTkEntry(win, placeholder_text="New Password (Optional)", show="*"); e_pw.pack(pady=5)
-        
+        ctk.CTkLabel(win, text="EDIT PROFILE", font=("Arial", 18, "bold")).pack(pady=20)
+        ctk.CTkLabel(win, text="(Leave blank to keep current)", text_color="gray").pack()
+        ctk.CTkLabel(win, text="Name").pack(anchor="w", padx=40); e_n = ctk.CTkEntry(win, width=320); e_n.pack(pady=5); e_n.insert(0, user.full_name)
+        ctk.CTkLabel(win, text="Phone").pack(anchor="w", padx=40); e_p = ctk.CTkEntry(win, width=320); e_p.pack(pady=5); e_p.insert(0, user.phone)
+        ctk.CTkLabel(win, text="New Pass").pack(anchor="w", padx=40); e_pw = ctk.CTkEntry(win, width=320, show="*"); e_pw.pack(pady=5)
         def save():
-            ok, msg = self.auth_ctrl.update_profile(user.user_id, e_n.get(), e_p.get(), e_pw.get())
-            messagebox.showinfo("Result", msg)
-            if ok: win.destroy(); self.show_profile_screen() # Refresh
-        
-        ctk.CTkButton(win, text="Save Changes", command=save).pack(pady=20)
+            ok, m = self.auth_ctrl.update_profile(user.user_id, e_n.get(), e_p.get(), e_pw.get())
+            if ok: messagebox.showinfo("Success", m); win.destroy(); self.show_profile_screen()
+            else: messagebox.showerror("Error", m)
+        ctk.CTkButton(win, text="Save", command=save).pack(pady=20)
 
-    # [MỚI] User Hủy phòng
     def user_cancel_booking(self, bid):
-        if messagebox.askyesno("Cancel Booking", "Are you sure? You will lose the 20% deposit."):
+        if messagebox.askyesno("Cancel", "Cancel this booking? 20% deposit will not be refunded."):
             ok, msg = self.book_ctrl.cancel_booking_user(bid)
             messagebox.showinfo("Result", msg)
-            if ok: self.show_profile_screen() # Refresh history
+            if ok: self.show_profile_screen()
 
     # --- REGISTER ---
     def show_register_screen(self):
         self.clear_screen()
-        
-        # Nút Back
-        ctk.CTkButton(self.main_container, text="Back", width=80, fg_color="transparent", text_color="black", 
-                      command=self.show_login_screen).place(x=20, y=20)
-        
-        # Khung Đăng ký
-        c = ctk.CTkFrame(self.main_container, fg_color="white", width=400)
-        c.place(relx=0.5, rely=0.5, anchor="center")
-        
-        ctk.CTkLabel(c, text="REGISTER", font=FONT_H1, text_color=COLOR_PRIMARY).pack(pady=20)
-        
-        # Các ô nhập liệu
-        e_n = ctk.CTkEntry(c, placeholder_text="Full Name", width=300, height=40)
-        e_n.pack(pady=5)
-        
-        e_m = ctk.CTkEntry(c, placeholder_text="Email (e.g., user@gmail.com)", width=300, height=40)
-        e_m.pack(pady=5)
-        
-        e_p = ctk.CTkEntry(c, placeholder_text="Password", show="*", width=300, height=40)
-        e_p.pack(pady=5)
-        
-        e_ph = ctk.CTkEntry(c, placeholder_text="Phone (10 digits)", width=300, height=40)
-        e_ph.pack(pady=5)
-        
-        # --- [FIX LOGIC] HÀM XỬ LÝ ĐĂNG KÝ ---
+        ctk.CTkButton(self.main_container, text="Back", width=80, fg_color="transparent", text_color="black", command=self.show_login_screen).place(x=20, y=20)
+        c = ctk.CTkFrame(self.main_container, fg_color="white", width=400); c.place(relx=0.5, rely=0.5, anchor="center")
+        ctk.CTkLabel(c, text="REGISTER", font=FONT_H1).pack(pady=20)
+        e_n = ctk.CTkEntry(c, placeholder_text="Full Name", width=300, height=40); e_n.pack(pady=5)
+        e_m = ctk.CTkEntry(c, placeholder_text="Email", width=300, height=40); e_m.pack(pady=5)
+        e_p = ctk.CTkEntry(c, placeholder_text="Password", show="*", width=300, height=40); e_p.pack(pady=5)
+        e_ph = ctk.CTkEntry(c, placeholder_text="Phone", width=300, height=40); e_ph.pack(pady=5)
         def handle_register():
-            # Gọi controller để xử lý và nhận về kết quả (success) và thông báo (msg)
             success, msg = self.auth_ctrl.register(e_n.get(), e_m.get(), e_p.get(), e_ph.get())
-            
-            if success:
-                # Nếu thành công: Hiện thông báo Xanh -> Chuyển về Login
-                messagebox.showinfo("Success", msg)
-                self.show_login_screen()
-            else:
-                # Nếu thất bại: Hiện thông báo Đỏ -> Giữ nguyên màn hình để sửa
-                messagebox.showerror("Registration Failed", msg)
-        
-        # Gán hàm xử lý vào nút Submit
-        ctk.CTkButton(c, text="Create Account", width=300, height=45, fg_color=COLOR_PRIMARY, 
-                      command=handle_register).pack(pady=20)
-        
-        ctk.CTkButton(c, text="Back to Login", fg_color="transparent", text_color="gray", 
-                      command=self.show_login_screen).pack(pady=5)
+            if success: messagebox.showinfo("Success", msg); self.show_login_screen()
+            else: messagebox.showerror("Error", msg)
+        ctk.CTkButton(c, text="Create Account", width=300, height=45, fg_color=COLOR_PRIMARY, command=handle_register).pack(pady=20)
+        ctk.CTkButton(c, text="Back to Login", fg_color="transparent", text_color="gray", command=self.show_login_screen).pack(pady=5)
 
-    # --- FORGOT PASS (Thêm nút Back) ---
+    # --- FORGOT PASS ---
     def show_forgot_password(self):
         self.clear_screen(); c = ctk.CTkFrame(self.main_container, fg_color="white"); c.place(relx=0.5, rely=0.5, anchor="center")
         ctk.CTkLabel(c, text="RESET PASS", font=FONT_H1).pack(pady=20)
         e_e = ctk.CTkEntry(c, placeholder_text="Email"); e_e.pack(pady=10)
-        
         def send():
             if self.auth_ctrl.check_email_exist(e_e.get()):
                 self.otp = str(random.randint(1000,9999)); self.tmp_email = e_e.get()
-                messagebox.showinfo("OTP", f"Code: {self.otp}")
+                messagebox.showinfo("OTP", f"Code: {self.otp}"); 
                 for w in c.winfo_children(): w.destroy()
                 verify()
             else: messagebox.showerror("Error", "Email not found")
-
         def verify():
             ctk.CTkLabel(c, text="VERIFY", font=FONT_H1).pack(pady=20)
             e_o = ctk.CTkEntry(c, placeholder_text="OTP"); e_o.pack(pady=5)
             e_n = ctk.CTkEntry(c, placeholder_text="New Pass"); e_n.pack(pady=5)
             def change():
                 if e_o.get() == self.otp:
-                    self.auth_ctrl.update_password(self.tmp_email, e_n.get())
-                    messagebox.showinfo("Success", "Pass changed"); self.show_login_screen()
+                    self.auth_ctrl.update_password(self.tmp_email, e_n.get()); messagebox.showinfo("Success", "Pass changed"); self.show_login_screen()
                 else: messagebox.showerror("Error", "Wrong OTP")
             ctk.CTkButton(c, text="Change", command=change).pack(pady=20)
-            
-            # [MỚI] Nút Back quay lại nhập Email
-            ctk.CTkButton(c, text="Back", fg_color="transparent", text_color="gray", command=self.show_forgot_password).pack(pady=5)
-
+            ctk.CTkButton(c, text="Back", fg_color="transparent", command=self.show_forgot_password).pack(pady=5)
         ctk.CTkButton(c, text="Send OTP", command=send).pack(pady=20)
-        ctk.CTkButton(c, text="Back", fg_color="transparent", text_color="black", command=self.show_login_screen).pack()
+        ctk.CTkButton(c, text="Back", fg_color="transparent", command=self.show_login_screen).pack()

@@ -1,6 +1,6 @@
 # run_console.py
-from src.views.console import ConsoleApp
+from src.views.console import NoizeeConsole
 
 if __name__ == "__main__":
-    app = ConsoleApp()
+    app = NoizeeConsole()
     app.run()

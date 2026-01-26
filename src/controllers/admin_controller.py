@@ -10,7 +10,6 @@ class AdminController:
         return {"revenue": rev, "bookings": cnt, "members": users}
 
     def get_all_rooms_admin(self):
-        # Lấy thêm Type_Name để hiển thị rõ ràng
         return self.db.fetch_all("""
             SELECT r.Room_Num, t.Type_Name, t.Overnight_Price, r.Status_Room 
             FROM Room r JOIN Room_Types t ON r.Type_ID=t.Type_ID 
@@ -18,6 +17,9 @@ class AdminController:
         """)
 
     def update_room_price(self, n, p):
+        # [MỚI] Validate giá trị
+        if p <= 0: return False # Giá phải lớn hơn 0
+        
         rid = self.db.fetch_one("SELECT Type_ID FROM Room WHERE Room_Num=%s",(n,))
         if not rid: return False
         return self.db.execute("UPDATE Room_Types SET Overnight_Price=%s WHERE Type_ID=%s", (p, rid['Type_ID']))

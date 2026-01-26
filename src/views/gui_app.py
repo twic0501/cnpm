@@ -71,7 +71,7 @@ class NoizeeGui(ctk.CTk):
         ctk.CTkButton(card, text="Create Account", fg_color="transparent", text_color="gray", command=self.show_register_screen).pack(pady=10)
 
     # ========================================================
-    # 2. HOME SCREEN
+    # 2. HOME SCREEN (SEARCH & LIST)
     # ========================================================
     def show_home_screen(self):
         self.clear_screen()
@@ -165,11 +165,22 @@ class NoizeeGui(ctk.CTk):
 
     def perform_search(self):
         if self.use_date_filter.get():
-            self.search_check_in_date = self.home_cal_in.get_date()
-            self.search_check_out_date = self.home_cal_out.get_date()
-            if self.search_check_out_date <= self.search_check_in_date:
+            in_d = self.home_cal_in.get_date()
+            out_d = self.home_cal_out.get_date()
+            
+            # --- [FIX QUAN TRỌNG] CHẶN NGÀY QUÁ KHỨ ---
+            if in_d < datetime.date.today():
+                messagebox.showerror("Error", "Check-in date cannot be in the past!")
+                return
+            # ------------------------------------------
+
+            if out_d <= in_d:
                 messagebox.showerror("Error", "Check-out date must be after Check-in date.")
                 return
+            
+            self.search_check_in_date = in_d
+            self.search_check_out_date = out_d
+            
         self.show_home_screen()
 
     def logout_action(self): 
@@ -227,8 +238,15 @@ class NoizeeGui(ctk.CTk):
         d_in = self.detail_cal_in.get_date()
         d_out = self.detail_cal_out.get_date()
         
-        if d_in < datetime.date.today(): messagebox.showerror("Error", "Check-in date invalid."); return
-        if d_out <= d_in: messagebox.showerror("Error", "Check-out must be after Check-in."); return
+        # --- [FIX QUAN TRỌNG] CHẶN NGÀY QUÁ KHỨ KHI ĐẶT ---
+        if d_in < datetime.date.today(): 
+            messagebox.showerror("Error", "Check-in date cannot be in the past!")
+            return
+        # --------------------------------------------------
+
+        if d_out <= d_in: 
+            messagebox.showerror("Error", "Check-out must be after Check-in."); 
+            return
             
         self.show_confirm_payment(room_detail, d_in, d_out)
 
@@ -273,20 +291,18 @@ class NoizeeGui(ctk.CTk):
         else: messagebox.showerror("Error", msg)
 
     # ========================================================
-    # 5. STAFF DASHBOARD (Dành cho tài khoản Staff)
+    # 5. STAFF DASHBOARD
     # ========================================================
     def show_staff_dashboard(self):
         self.clear_screen()
-        # Header
         header = ctk.CTkFrame(self.main_container, height=60, fg_color="white", corner_radius=0); header.pack(fill="x")
         ctk.CTkLabel(header, text="RECEPTION DESK", font=("Arial", 20, "bold"), text_color=COLOR_PRIMARY).pack(side="left", padx=30)
         ctk.CTkButton(header, text="Logout", fg_color="#fee2e2", text_color="red", hover_color="#fecaca", width=80, command=self.logout_action).pack(side="right", padx=20)
 
-        # Body 2 cột
         body = ctk.CTkFrame(self.main_container, fg_color="transparent"); body.pack(fill="both", expand=True, padx=20, pady=20)
         body.grid_columnconfigure(0, weight=4); body.grid_columnconfigure(1, weight=6); body.grid_rowconfigure(0, weight=1)
 
-        # Cột Trái: List Booking
+        # Left Panel
         left_panel = ctk.CTkFrame(body, fg_color="white", corner_radius=15); left_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
         ctk.CTkLabel(left_panel, text="Today's Check-in / Out", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
         scroll_book = ctk.CTkScrollableFrame(left_panel, fg_color="transparent"); scroll_book.pack(fill="both", expand=True, padx=10, pady=10)
@@ -305,7 +321,7 @@ class NoizeeGui(ctk.CTk):
                 ctk.CTkLabel(btn_frame, text="IN-HOUSE", text_color="blue", font=("Arial",11,"bold")).pack(side="left")
                 ctk.CTkButton(btn_frame, text="Check Out", height=25, width=80, fg_color=COLOR_PRIMARY, command=lambda bid=b['Booking_ID']: self.staff_act(bid, 'checkout')).pack(side="right")
 
-        # Cột Phải: Map & Walk-in
+        # Right Panel
         right_panel = ctk.CTkFrame(body, fg_color="white", corner_radius=15); right_panel.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
         top_r = ctk.CTkFrame(right_panel, fg_color="transparent"); top_r.pack(fill="x", padx=20, pady=15)
         ctk.CTkLabel(top_r, text="Live Room Status", font=("Arial", 16, "bold")).pack(side="left")
@@ -329,15 +345,9 @@ class NoizeeGui(ctk.CTk):
     def staff_act(self, bid, act):
         if act == 'checkin': self.book_ctrl.check_in_guest(bid)
         elif act == 'checkout': self.book_ctrl.check_out_guest(bid)
-        
-        # Kiểm tra role hiện tại để reload đúng màn hình
-        current_role = self.auth_ctrl.current_user.role
-        if current_role == 'Admin':
-            self.render_admin("staff_view") # Reload lại view Staff trong Admin
-        else:
-            self.show_staff_dashboard()     # Reload lại dashboard Staff thường
+        if self.auth_ctrl.current_user.role == 'Admin': self.render_admin("staff_view")
+        else: self.show_staff_dashboard()
 
-    # --- WALK-IN MODAL ---
     def show_walkin_modal(self, room_data):
         win = ctk.CTkToplevel(self); win.title(f"Walk-in: Room {room_data['Room_Num']}"); win.geometry("500x600")
         win.transient(self); win.grab_set()
@@ -356,7 +366,6 @@ class NoizeeGui(ctk.CTk):
         frame_date = ctk.CTkFrame(win, fg_color="transparent"); frame_date.pack(fill="x", padx=40, pady=10)
         ctk.CTkLabel(frame_date, text="Check-in").grid(row=0, column=0, padx=5, sticky="w")
         cal_in = self.create_date_picker(frame_date, datetime.date.today()); cal_in.grid(row=1, column=0, padx=5)
-        
         ctk.CTkLabel(frame_date, text="Check-out").grid(row=0, column=1, padx=5, sticky="w")
         cal_out = self.create_date_picker(frame_date, datetime.date.today() + datetime.timedelta(days=1)); cal_out.grid(row=1, column=1, padx=5)
         
@@ -368,8 +377,7 @@ class NoizeeGui(ctk.CTk):
                 d1, d2 = cal_in.get_date(), cal_out.get_date()
                 days = (d2 - d1).days
                 if days < 1: days = 1
-                total = price_per_night * days
-                lbl_total.configure(text=f"Total: {int(total):,} VND ({days} nights)")
+                lbl_total.configure(text=f"Total: {int(price_per_night * days):,} VND ({days} nights)")
             except: pass
             
         cal_in.bind("<<DateEntrySelected>>", update_price)
@@ -386,9 +394,7 @@ class NoizeeGui(ctk.CTk):
             
             ok, msg = self.book_ctrl.process_walkin(e_name.get(), e_phone.get(), room_data['Room_Num'], d1, d2, total)
             if ok: 
-                messagebox.showinfo("Success", msg)
-                win.destroy()
-                # Reload lại view tùy theo role
+                messagebox.showinfo("Success", msg); win.destroy()
                 if self.auth_ctrl.current_user.role == 'Admin': self.render_admin("staff_view")
                 else: self.show_staff_dashboard()
             else: messagebox.showerror("Error", msg)
@@ -396,7 +402,7 @@ class NoizeeGui(ctk.CTk):
         ctk.CTkButton(win, text="CONFIRM & CHECK-IN", fg_color=COLOR_GREEN, height=40, command=confirm).pack(pady=10)
 
     # ========================================================
-    # 6. ADMIN DASHBOARD (SIDEBAR + STAFF VIEW INTEGRATION)
+    # 6. ADMIN DASHBOARD
     # ========================================================
     def show_admin_dashboard(self):
         self.clear_screen()
@@ -407,7 +413,7 @@ class NoizeeGui(ctk.CTk):
         
         def btn(txt, cmd): ctk.CTkButton(side, text=txt, fg_color="transparent", hover_color="#334155", anchor="w", height=45, command=cmd).pack(fill="x", padx=10)
         btn("📊 Overview", lambda: self.render_admin("overview"))
-        btn("🛎️ Reception Desk", lambda: self.render_admin("staff_view")) # Nút mới
+        btn("🛎️ Reception Desk", lambda: self.render_admin("staff_view"))
         btn("🏨 Room Manager", lambda: self.render_admin("rooms"))
         btn("👥 Users", lambda: self.render_admin("users"))
         btn("📅 Bookings", lambda: self.render_admin("bookings"))
@@ -419,67 +425,42 @@ class NoizeeGui(ctk.CTk):
     def render_admin(self, page):
         for w in self.adm_area.winfo_children(): w.destroy()
         
-        # [MỚI] Tích hợp giao diện Staff vào Admin
         if page == "staff_view":
             ctk.CTkLabel(self.adm_area, text="Reception Desk Operations", font=("Arial", 24, "bold"), text_color="#334155").pack(anchor="w", padx=30, pady=20)
-            # Copy logic tạo layout 2 cột từ show_staff_dashboard, nhưng parent là self.adm_area
             body = ctk.CTkFrame(self.adm_area, fg_color="transparent"); body.pack(fill="both", expand=True, padx=20, pady=10)
             body.grid_columnconfigure(0, weight=4); body.grid_columnconfigure(1, weight=6); body.grid_rowconfigure(0, weight=1)
 
-            # Cột Trái: List Booking
-            left_panel = ctk.CTkFrame(body, fg_color="white", corner_radius=15); left_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
-            ctk.CTkLabel(left_panel, text="Today's Check-in / Out", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
-            scroll_book = ctk.CTkScrollableFrame(left_panel, fg_color="transparent"); scroll_book.pack(fill="both", expand=True, padx=10, pady=10)
-            
+            left = ctk.CTkFrame(body, fg_color="white", corner_radius=15); left.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+            ctk.CTkLabel(left, text="Today's Activity", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
+            s_bk = ctk.CTkScrollableFrame(left, fg_color="transparent"); s_bk.pack(fill="both", expand=True, padx=10, pady=10)
             for b in self.book_ctrl.get_all_bookings_for_staff():
                 if b['Status_Book'] == 'Completed': continue
-                card = ctk.CTkFrame(scroll_book, fg_color="#f8fafc", border_width=1, border_color="#e2e8f0"); card.pack(fill="x", pady=5)
-                ctk.CTkLabel(card, text=f"{b['Full_Name']} (Rm.{b['Room_Num']})", font=("Arial",13,"bold")).pack(anchor="w", padx=10)
-                ctk.CTkLabel(card, text=f"{b['Check_in']} -> {b['Check_out']}", font=("Arial",11), text_color="gray").pack(anchor="w", padx=10)
-                
-                btn_frame = ctk.CTkFrame(card, fg_color="transparent"); btn_frame.pack(fill="x", padx=10, pady=5)
-                if b['Status_Book'] == 'Confirmed':
-                    ctk.CTkLabel(btn_frame, text="CONFIRMED", text_color="green", font=("Arial",11,"bold")).pack(side="left")
-                    ctk.CTkButton(btn_frame, text="Check In", height=25, width=80, fg_color=COLOR_GREEN, command=lambda bid=b['Booking_ID']: self.staff_act(bid, 'checkin')).pack(side="right")
-                elif b['Status_Book'] == 'Checked_in':
-                    ctk.CTkLabel(btn_frame, text="IN-HOUSE", text_color="blue", font=("Arial",11,"bold")).pack(side="left")
-                    ctk.CTkButton(btn_frame, text="Check Out", height=25, width=80, fg_color=COLOR_PRIMARY, command=lambda bid=b['Booking_ID']: self.staff_act(bid, 'checkout')).pack(side="right")
+                c = ctk.CTkFrame(s_bk, fg_color="#f8fafc", border_width=1, border_color="#e2e8f0"); c.pack(fill="x", pady=5)
+                ctk.CTkLabel(c, text=f"{b['Full_Name']} (Rm.{b['Room_Num']})", font=("Arial",13,"bold")).pack(anchor="w", padx=10)
+                bf = ctk.CTkFrame(c, fg_color="transparent"); bf.pack(fill="x", padx=10, pady=5)
+                if b['Status_Book']=='Confirmed': 
+                    ctk.CTkButton(bf, text="Check In", height=25, width=80, fg_color=COLOR_GREEN, command=lambda x=b['Booking_ID']: self.staff_act(x,'checkin')).pack(side="right")
+                elif b['Status_Book']=='Checked_in': 
+                    ctk.CTkButton(bf, text="Check Out", height=25, width=80, fg_color=COLOR_PRIMARY, command=lambda x=b['Booking_ID']: self.staff_act(x,'checkout')).pack(side="right")
 
-            # Cột Phải: Map & Walk-in
-            right_panel = ctk.CTkFrame(body, fg_color="white", corner_radius=15); right_panel.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
-            top_r = ctk.CTkFrame(right_panel, fg_color="transparent"); top_r.pack(fill="x", padx=20, pady=15)
-            ctk.CTkLabel(top_r, text="Live Room Status", font=("Arial", 16, "bold")).pack(side="left")
-            ctk.CTkLabel(top_r, text="🟩 Avail  🟥 Occupied  ⬜ Maint", font=("Arial", 11), text_color="gray").pack(side="right")
-
-            scroll_map = ctk.CTkScrollableFrame(right_panel, fg_color="transparent"); scroll_map.pack(fill="both", expand=True, padx=10)
-            scroll_map.grid_columnconfigure((0,1,2), weight=1)
-            
+            right = ctk.CTkFrame(body, fg_color="white", corner_radius=15); right.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
+            ctk.CTkLabel(right, text="Room Status", font=("Arial", 16, "bold")).pack(pady=15, padx=15, anchor="w")
+            s_map = ctk.CTkScrollableFrame(right, fg_color="transparent"); s_map.pack(fill="both", expand=True, padx=10)
+            s_map.grid_columnconfigure((0,1,2), weight=1)
             for i, r in enumerate(self.book_ctrl.get_room_status_map()):
                 st = r['Current_Status']
-                bg_c = "#dcfce7" if st=='Available' else ("#fee2e2" if st=='Occupied' else "#f1f5f9")
-                bd_c = "green" if st=='Available' else ("red" if st=='Occupied' else "gray")
-                card = ctk.CTkFrame(scroll_map, fg_color=bg_c, border_width=2, border_color=bd_c, corner_radius=10)
-                card.grid(row=i//3, column=i%3, padx=8, pady=8, sticky="nsew")
-                ctk.CTkLabel(card, text=f"P.{r['Room_Num']}", font=("Arial", 16, "bold")).pack(pady=(10,5))
-                ctk.CTkLabel(card, text=st, font=("Arial", 11, "bold"), text_color=bd_c).pack(pady=5)
-                if st == 'Available':
-                    ctk.CTkButton(card, text="Walk-in", height=25, width=70, fg_color="white", text_color="green", hover_color="#f0fdf4",
-                                  command=lambda d=r: self.show_walkin_modal(d)).pack(pady=(0,10))
-            return # Kết thúc xử lý cho staff_view
+                bg = "#dcfce7" if st=='Available' else ("#fee2e2" if st=='Occupied' else "#f1f5f9")
+                card = ctk.CTkFrame(s_map, fg_color=bg, corner_radius=10); card.grid(row=i//3, column=i%3, padx=5, pady=5, sticky="nsew")
+                ctk.CTkLabel(card, text=f"P.{r['Room_Num']}", font=("Arial",14,"bold")).pack(pady=5)
+                ctk.CTkLabel(card, text=st, font=("Arial",11)).pack()
+                if st=='Available': ctk.CTkButton(card, text="Walk-in", height=20, width=60, fg_color="white", text_color="green", command=lambda d=r: self.show_walkin_modal(d)).pack(pady=5)
+            return
 
-        # Các trang Admin khác
         title = "Room Management" if page=="rooms" else page.upper()
         ctk.CTkLabel(self.adm_area, text=title, font=("Arial", 24, "bold"), text_color="#334155").pack(anchor="w", padx=30, pady=20)
         scroll = ctk.CTkScrollableFrame(self.adm_area, fg_color="transparent"); scroll.pack(fill="both", expand=True, padx=20)
 
         if page == "rooms":
-            head = ctk.CTkFrame(scroll, fg_color="#cbd5e1", height=40); head.pack(fill="x")
-            ctk.CTkLabel(head, text="Room", font=("Arial",12,"bold")).place(relx=0.05, rely=0.5, anchor="w")
-            ctk.CTkLabel(head, text="Type", font=("Arial",12,"bold")).place(relx=0.2, rely=0.5, anchor="w")
-            ctk.CTkLabel(head, text="Price (VND)", font=("Arial",12,"bold")).place(relx=0.4, rely=0.5, anchor="w")
-            ctk.CTkLabel(head, text="Status", font=("Arial",12,"bold")).place(relx=0.6, rely=0.5, anchor="w")
-            ctk.CTkLabel(head, text="Action", font=("Arial",12,"bold")).place(relx=0.85, rely=0.5, anchor="w")
-
             for r in self.admin_ctrl.get_all_rooms_admin():
                 row = ctk.CTkFrame(scroll, fg_color="white", height=50); row.pack(fill="x", pady=2)
                 ctk.CTkLabel(row, text=f"P.{r['Room_Num']}", font=("Arial",14,"bold")).place(relx=0.05, rely=0.5, anchor="w")

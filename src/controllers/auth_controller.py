@@ -1,6 +1,6 @@
 from src.database import Database
 import random
-import re 
+import re
 
 class AuthController:
     def __init__(self):
@@ -10,10 +10,10 @@ class AuthController:
     def login(self, email, password):
         if not email or not password:
             return False, "Vui lòng nhập Email và Mật khẩu."
-            
+
         sql = "SELECT * FROM User WHERE Email = %s AND Pass = %s"
         user = self.db.fetch_one(sql, (email, password))
-        
+
         if user:
             class UserObj:
                 def __init__(self, data):
@@ -50,10 +50,10 @@ class AuthController:
             return False, "SĐT không hợp lệ (Phải đủ 10 số, bắt đầu bằng 0)."
 
         # 5. Kiểm tra trùng Email
-        if self.db.fetch_one("SELECT User_ID FROM User WHERE Email = %s", (email,)): 
+        if self.db.fetch_one("SELECT User_ID FROM User WHERE Email = %s", (email,)):
             return False, f"Lỗi: Email '{email}' đã được đăng ký."
 
-        # 6. [QUAN TRỌNG] Kiểm tra trùng Số điện thoại
+        # 6.  Kiểm tra trùng Số điện thoại
         if self.db.fetch_one("SELECT User_ID FROM User WHERE Phone = %s", (phone,)):
             return False, f"Lỗi: Số điện thoại '{phone}' đã được đăng ký."
 
@@ -61,9 +61,9 @@ class AuthController:
         while True:
             new_id = f"U{random.randint(100, 999)}"
             if not self.db.fetch_one("SELECT User_ID FROM User WHERE User_ID = %s", (new_id,)): break
-        
+
         sql = "INSERT INTO User (User_ID, Full_Name, Email, Pass, Phone, Name_Role) VALUES (%s, %s, %s, %s, %s, 'Member')"
-        if self.db.execute(sql, (new_id, name, email, password, phone)): 
+        if self.db.execute(sql, (new_id, name, email, password, phone)):
             return True, "Đăng ký thành công! Hãy đăng nhập."
         return False, "Lỗi kết nối Database."
 
@@ -72,14 +72,14 @@ class AuthController:
         current_data = self.db.fetch_one("SELECT * FROM User WHERE User_ID=%s", (user_id,))
         if not current_data: return False, "Lỗi: Không tìm thấy User."
 
-        # Logic: Nếu ô nhập mới để trống -> Giữ nguyên dữ liệu cũ
+        # Nếu ô nhập mới để trống -> Giữ nguyên dữ liệu cũ
         final_name = new_name.strip() if new_name and new_name.strip() else current_data['Full_Name']
         final_phone = new_phone.strip() if new_phone and new_phone.strip() else current_data['Phone']
         final_pass = new_pass.strip() if new_pass and new_pass.strip() else current_data['Pass']
 
         # Validate nếu SĐT thay đổi
         if final_phone != current_data['Phone']:
-            if not re.match(r'^0\d{9}$', final_phone): 
+            if not re.match(r'^0\d{9}$', final_phone):
                 return False, "SĐT mới không hợp lệ."
             # Check trùng SĐT với người khác
             exist = self.db.fetch_one("SELECT User_ID FROM User WHERE Phone=%s AND User_ID!=%s", (final_phone, user_id))
@@ -92,7 +92,7 @@ class AuthController:
             self.current_user.full_name = final_name
             self.current_user.phone = final_phone
             return True, "Cập nhật thành công!"
-        
+
         return False, "Không có thay đổi nào hoặc lỗi DB."
 
     def logout(self): self.current_user = None
